@@ -31,6 +31,7 @@ export function loadConfig() {
   if (sessionSecret.length < 32) throw new Error('SESSION_SECRET должен быть не короче 32 символов');
 
   return {
+    host: optional('HOST', '0.0.0.0'),
     port: Number(optional('PORT', '3000')),
     domain: required('DOMAIN'),
     botToken: required('BOT_TOKEN'),

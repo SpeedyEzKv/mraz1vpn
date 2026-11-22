@@ -84,7 +84,7 @@ type FieldProps = {
   label: string;
   hint?: string;
   error?: string;
-} & JSX.HTMLAttributes<HTMLInputElement>;
+} & JSX.InputHTMLAttributes<HTMLInputElement>;
 
 export function Field({ label, hint, error, ...input }: FieldProps) {
   const id = useId();

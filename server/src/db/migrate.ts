@@ -4,8 +4,8 @@
 // Нужны переменные: ADMIN_DATABASE_URL, APP_DB_PASSWORD, SYSTEM_DB_PASSWORD.
 
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -67,7 +67,7 @@ export async function migrate(adminUrl: string, appPassword: string, systemPassw
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   migrate(env('ADMIN_DATABASE_URL'), env('APP_DB_PASSWORD'), env('SYSTEM_DB_PASSWORD'))
     .then(() => console.log('migrations: ok'))
     .catch((e) => {

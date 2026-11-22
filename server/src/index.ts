@@ -15,7 +15,7 @@ if (config.botMode === 'webhook') {
   app.post('/bot/webhook', handle);
 }
 
-await app.listen({ host: '0.0.0.0', port: config.port });
+await app.listen({ host: config.host, port: config.port });
 
 try {
   await bot.init();
@@ -29,8 +29,10 @@ try {
     app.log.info('bot: webhook set');
   } else {
     await bot.api.deleteWebhook();
-    void bot.start({ allowed_updates: ['message', 'callback_query'] });
-    app.log.info('bot: polling');
+    void bot.start({
+      allowed_updates: ['message', 'callback_query'],
+      onStart: () => app.log.info('bot: polling'),
+    }).catch((e) => app.log.error(e, 'bot polling failed'));
   }
 } catch (e) {
   // Сервер продолжает работать: mini app и API не зависят от того, достучались ли мы до Telegram.

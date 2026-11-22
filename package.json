@@ -1,0 +1,13 @@
+{
+  "name": "mraz1vpn-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/local.mjs",
+    "stop": "node scripts/local.mjs --stop",
+    "test:local": "node --test scripts/local.test.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "18.7.0-beta.19"
+  }
+}

@@ -2,8 +2,9 @@
 // запрещённые приёмы (градиенты, стекло, тени, капс с разрядкой) не используются нигде.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../src/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../src/', import.meta.url));
 const TOKENS = 'design/tokens.css';
 
 const rules = [
@@ -27,7 +28,7 @@ function walk(dir) {
 
 const problems = [];
 for (const file of walk(root).filter((f) => /\.(css|tsx?|jsx?)$/.test(f))) {
-  const rel = relative(root, file);
+  const rel = relative(root, file).split('\\').join('/');
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {
     for (const r of rules) {
