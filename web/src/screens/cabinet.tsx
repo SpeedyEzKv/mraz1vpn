@@ -9,7 +9,6 @@ import {
   IconCopy,
   IconDevices,
   IconGift,
-  IconInfinity,
   IconRefresh,
   IconShare,
   IconShield,
@@ -232,7 +231,7 @@ export function HomeScreen({
 
         <div class="stats">
           {firstStat}
-          <Stat value={<IconInfinity />} label="трафик без лимита" />
+          <Stat value={<IconShield />} label="защищённое подключение" />
           <Stat value={vpn.deviceLimit} label={`${devicesWord(vpn.deviceLimit)} сразу`} />
         </div>
 
@@ -299,22 +298,22 @@ export function PlansScreen({
 }: VpnProps & { catalog: Catalog | null; initialPlanId?: string | null }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const closePay = useCallback(() => setPlan(null), []);
-  const [noPay, setNoPay] = useState(false);
-  const closeNoPay = useCallback(() => setNoPay(false), []);
 
   // Пришли из бота кнопкой конкретного тарифа — открываем его оплату один раз, когда загрузился каталог.
   const [initialDone, setInitialDone] = useState(!initialPlanId);
   useEffect(() => {
     if (initialDone || !catalog) return;
     const p = catalog.plans.find((x) => x.id === initialPlanId);
-    if (p && catalog.providers.length > 0) setPlan(p);
+    if (p) setPlan(p);
     setInitialDone(true);
   }, [initialDone, catalog, initialPlanId]);
   const trial = useTrial(onVpn, onConnect);
   const best = catalog?.plans.reduce<Plan | null>((b, p) => (!b || p.discountPct > b.discountPct ? p : b), null);
 
   const lead =
-    vpn && isOn(vpn)
+    vpn?.available === false
+      ? 'Выберите срок подписки. Приём платежей пока не подключён.'
+      : vpn && isOn(vpn)
       ? `Подписка действует до ${formatDay(vpn.expiresAt)}. Новые дни добавятся к ней.`
       : vpn?.status === 'expired'
         ? 'Ссылка на ваших устройствах останется прежней — VPN заработает сразу после оплаты.'
@@ -342,7 +341,7 @@ export function PlansScreen({
               key={p.id}
               type="button"
               class={p === best && p.discountPct > 0 ? 'plan plan--best' : 'plan'}
-              onClick={() => (catalog.providers.length > 0 ? setPlan(p) : setNoPay(true))}
+              onClick={() => setPlan(p)}
               aria-label={`${vpn && vpn.status !== 'none' ? 'Продлить' : 'Купить'}: ${p.title} за ${formatRub(p.priceRub)}`}
             >
               <span class="plan__info">
@@ -358,10 +357,10 @@ export function PlansScreen({
       )}
 
       <List title="В любом тарифе">
-        <ListItem title="Трафик и скорость без ограничений" value={<IconCheck class="icon" />} />
+        <ListItem title="Инструкции по настройке устройств" value={<IconCheck class="icon" />} />
         <ListItem title={`До ${vpn?.deviceLimit ?? 3} ${devicesWord(vpn?.deviceLimit ?? 3)} одновременно`} value={<IconCheck class="icon" />} />
-        <ListItem title="VLESS Reality — работает, где другие режут" value={<IconCheck class="icon" />} />
-        <ListItem title="Без рекламы и без логов" value={<IconCheck class="icon" />} />
+        <ListItem title="Персональная ссылка подключения" value={<IconCheck class="icon" />} />
+        <ListItem title="Личный кабинет в Telegram" value={<IconCheck class="icon" />} />
       </List>
 
       {catalog && catalog.providers.length > 0 && (
@@ -370,24 +369,19 @@ export function PlansScreen({
 
       {catalog && <PaySheet plan={plan} providers={catalog.providers} onClose={closePay} onPaid={onVpn} />}
 
-      <Sheet open={noPay} title="Оплата скоро появится" onClose={closeNoPay}>
-        <p class="text-secondary">Приём платежей ещё настраивается. Напишите в поддержку — поможем оформить подписку.</p>
-        <Button block variant="secondary" onClick={closeNoPay}>
-          Понятно
-        </Button>
-      </Sheet>
     </Screen>
   );
 }
 
 type PayState =
   | { step: 'choose'; error?: string }
+  | { step: 'unavailable' }
   | { step: 'creating'; provider: Provider }
   | { step: 'waiting'; id: number; provider: Provider; url: string; status: PaymentStatus }
   | { step: 'done' };
 
 function openPayment(provider: Provider, url: string) {
-  // Счёт CryptoBot — ссылка t.me, открывается внутри Telegram; ЮKassa — в браузере.
+  // Счёт CryptoBot — ссылка t.me, открывается внутри Telegram.
   if (provider === 'cryptobot') openTelegramLink(url);
   else openLink(url);
 }
@@ -405,6 +399,14 @@ function PaySheet({
   onPaid: (v: Vpn) => void;
 }) {
   const [state, setState] = useState<PayState>({ step: 'choose' });
+  const [docs, setDocs] = useState<{ privacyUrl: string | null; termsUrl: string | null }>({ privacyUrl: null, termsUrl: null });
+  const [support, setSupport] = useState<string | null>(null);
+  useEffect(() => {
+    getPublicConfig().then((config) => {
+      setDocs({ privacyUrl: config.privacyUrl, termsUrl: config.termsUrl });
+      setSupport(config.supportUsername);
+    });
+  }, []);
 
   useEffect(() => {
     if (plan) setState({ step: 'choose' });
@@ -468,14 +470,33 @@ function PaySheet({
     <Sheet open={!!plan} title={title} onClose={onClose}>
       {(state.step === 'choose' || state.step === 'creating') && (
         <>
-          <p class="text-secondary">Выберите способ оплаты. Дни добавятся к текущей подписке.</p>
+          <p class="text-secondary">Подписка на VPN-сервис Mraz1VPN на {plan.days} дней: персональная ссылка подключения и инструкции по настройке. До трёх устройств одновременно.</p>
+          {providers.length === 0 && (
+            <Button block onClick={() => setState({ step: 'unavailable' })}>
+              Оплатить {formatRub(plan.priceRub)}
+            </Button>
+          )}
           {providers.map((pr, i) => (
             <Button key={pr} block variant={i === 0 ? 'primary' : 'secondary'} disabled={state.step === 'creating'} onClick={() => start(pr)}>
-              {state.step === 'creating' && state.provider === pr ? 'Создаём счёт…' : PROVIDER_LABEL[pr].title}
+              {state.step === 'creating' && state.provider === pr ? 'Создаём счёт…' : `Оплатить ${formatRub(plan.priceRub)} · ${PROVIDER_LABEL[pr].title}`}
             </Button>
           ))}
           <p class="text-secondary text-s">{providers.map((pr) => `${PROVIDER_LABEL[pr].title}: ${PROVIDER_LABEL[pr].hint}.`).join(' ')}</p>
           {state.step === 'choose' && state.error && <p class="error-text">{state.error}</p>}
+          {(docs.termsUrl || docs.privacyUrl) && (
+            <List title="Документы">
+              {docs.termsUrl && <ListItem title="Пользовательское соглашение" onClick={() => openLink(docs.termsUrl!)} />}
+              {docs.privacyUrl && <ListItem title="Политика конфиденциальности" onClick={() => openLink(docs.privacyUrl!)} />}
+            </List>
+          )}
+        </>
+      )}
+
+      {state.step === 'unavailable' && (
+        <>
+          <p role="status">Оплата временно недоступна. Приём платежей пока не подключён.</p>
+          {support && <Button block onClick={() => openTelegramLink(`https://t.me/${support}`)}>Поддержка @{support}</Button>}
+          <Button block variant="secondary" onClick={onClose}>Понятно</Button>
         </>
       )}
 
@@ -809,7 +830,7 @@ export function HelpSheet({
           {support && (
             <Button block onClick={() => openTelegramLink(`https://t.me/${support}`)}>
               <IconChat />
-              Написать в поддержку
+              Поддержка @{support}
             </Button>
           )}
           {(docs.termsUrl || docs.privacyUrl) && (

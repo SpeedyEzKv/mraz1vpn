@@ -1,5 +1,6 @@
 // Все секреты читаются только здесь и только из окружения сервера.
 // В клиент (mini app) ничего из этого файла не уходит.
+import { PRIVACY_URL, TERMS_URL, SUPPORT_USERNAME } from './legal.js';
 
 function required(name: string): string {
   const v = process.env[name];
@@ -50,10 +51,10 @@ export function loadConfig() {
     webAppUrl: optional('WEBAPP_URL', `https://${domain}/`),
     adminIds: parseIds(optional('ADMIN_IDS', '')),
     // Telegram-username техподдержки (без @). Пусто — кнопки поддержки нет.
-    supportUsername: optional('SUPPORT_USERNAME', '').replace(/^@/, ''),
+    supportUsername: optional('SUPPORT_USERNAME', SUPPORT_USERNAME).replace(/^@/, ''),
     // Документы для пользователей и банка: раздел «Поддержка → Документы» в боте и «Помощь» в кабинете.
-    privacyUrl: optional('PRIVACY_URL', 'https://telegra.ph/POLITIKA-KONFIDENCIALNOSTI-08-12-99'),
-    termsUrl: optional('TERMS_URL', 'https://telegra.ph/PUBLICHNAYA-OFERTA-08-12-15'),
+    privacyUrl: optional('PRIVACY_URL', PRIVACY_URL),
+    termsUrl: optional('TERMS_URL', TERMS_URL),
     sessionSecret,
     sessionTtlSec: Number(optional('SESSION_TTL_SEC', '3600')),
     initDataMaxAgeSec: Number(optional('INITDATA_MAX_AGE_SEC', '86400')),

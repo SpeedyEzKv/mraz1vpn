@@ -33,6 +33,7 @@ test('новичок: пробный период, оформить, кабин�
     ['❓ Как подключить VPN', 'https://mraz1vpn.online/?screen=connect'],
     ['💰 Тарифы', CB.tariffs],
     ['🛟 Поддержка', 'support'],
+    ['ℹ️ Информация', CB.info],
   ]);
   assert.match(welcomeText({ vpn: summary({}), providers: ['cryptobot'], trialDays: 3, deviceLimit: 3 }), /Попробуйте 3 дня бесплатно/);
 });
@@ -62,6 +63,7 @@ test('поддержка: написать, документы, назад; до
   assert.deepEqual(buttons(docsKeyboard(cfg)), [
     ['📜 Пользовательское соглашение', 'https://example.org/terms'],
     ['🔒 Политика конфиденциальности', 'https://example.org/privacy'],
+    ['💬 Поддержка: @mraz_support', 'https://t.me/mraz_support'],
     ['↩️ Назад', CB.back],
   ]);
 });
@@ -110,7 +112,7 @@ test('/start: фото-баннер с подписью и кнопками; в�
   assert.ok(typeof first.photo === 'object', 'первый раз — загрузка файла');
   assert.equal(calls[1]!.payload.photo, 'FILE123', 'второй раз — по file_id');
   const kb = (first.reply_markup as { inline_keyboard: Btn[][] }).inline_keyboard.flat();
-  assert.equal(kb.length, 6);
+  assert.equal(kb.length, 7);
 });
 
 test('кнопки подменю: Поддержка → новое сообщение, Документы ⇄ Назад — правка того же сообщения', async () => {

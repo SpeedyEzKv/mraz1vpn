@@ -26,7 +26,7 @@ export interface WelcomeInput {
 /** Самая низкая цена за месяц среди тарифов (для строки «от … ₽/мес»). */
 export const minMonthlyRub = () => Math.min(...PLANS.map((p) => Math.round(p.priceKop / p.months / 100)));
 
-/** Текст приветствия (HTML). Только правда о сервисе: одна страна, лимит устройств из настроек. */
+/** Текст приветствия (HTML). Описание услуги и условий подписки. */
 export function welcomeText(w: WelcomeInput): string {
   const pay = [
     w.providers.includes('cryptobot') ? 'криптовалютой' : null,
@@ -35,8 +35,8 @@ export function welcomeText(w: WelcomeInput): string {
   const lines = [
     '<b>Mraz1VPN — быстрый и стабильный VPN</b>',
     '',
-    '🌍 Сервер в Нидерландах, протокол VLESS Reality — работает там, где другие режут',
-    '♾ Без ограничений по скорости и трафику, без рекламы',
+    '🛡 Сервис защищённого подключения к сети',
+    '👤 Персональная ссылка подключения и личный кабинет в Telegram',
     `📱 До ${w.deviceLimit} ${plural(w.deviceLimit, 'устройства', 'устройств', 'устройств')} одновременно: iPhone, Android, Windows, Mac`,
     '⚡️ Подключение в одну кнопку через Happ, v2RayTun или Hiddify',
   ];
@@ -76,6 +76,7 @@ export function welcomeKeyboard(cfg: Pick<BotConfig, 'webAppUrl' | 'trialDays' |
   if (cfg.vpnEnabled !== false) kb.webApp('❓ Как подключить VPN', cabinetUrl(cfg.webAppUrl, 'connect')).row();
   kb.text('💰 Тарифы', CB.tariffs).row();
   kb.text('🛟 Поддержка', CB.support).row();
+  kb.text('ℹ️ Информация', CB.info).row();
   return kb;
 }
 
@@ -104,8 +105,8 @@ export function tariffsText(w: Pick<WelcomeInput, 'providers' | 'trialDays' | 'd
     '💰 <b>Тарифы Mraz1VPN</b>',
     '',
     '<b>В любой тариф входит:</b>',
-    '— доступ к VPN-серверу в Нидерландах',
-    '— без ограничений по скорости и трафику',
+    '— доступ к VPN-сервису на срок выбранного тарифа',
+    '— персональная ссылка подключения и инструкции по настройке',
     `— до ${devices} одновременно`,
     '',
     `🎁 Новым пользователям — ${days(w.trialDays)} бесплатно, без оплаты.`,
@@ -129,7 +130,7 @@ export function tariffsKeyboard(cfg: Pick<BotConfig, 'webAppUrl'> & Partial<Pick
 }
 
 /* ---------- Поддержка: подменю с документами ---------- */
-export const CB = { tariffs: 'tariffs', support: 'support', docs: 'support:docs', back: 'support:back', close: 'support:close' } as const;
+export const CB = { tariffs: 'tariffs', support: 'support', info: 'info', docs: 'support:docs', back: 'support:back', close: 'support:close' } as const;
 
 export const SUPPORT_TEXT = '🛟 <b>Техническая поддержка</b>\n\nОтветим на вопросы по подключению, оплате и работе VPN.';
 export const DOCS_TEXT = '📄 <b>Документы</b>\n\nПравила сервиса и обработка персональных данных.';
@@ -142,15 +143,16 @@ export function supportKeyboard(cfg: Pick<BotConfig, 'supportUsername'>) {
   return kb;
 }
 
-export function docsKeyboard(cfg: Pick<BotConfig, 'privacyUrl' | 'termsUrl'>) {
+export function docsKeyboard(cfg: Pick<BotConfig, 'privacyUrl' | 'termsUrl'> & Partial<Pick<BotConfig, 'supportUsername'>>) {
   const kb = new InlineKeyboard();
   if (cfg.termsUrl) kb.url('📜 Пользовательское соглашение', cfg.termsUrl).row();
   if (cfg.privacyUrl) kb.url('🔒 Политика конфиденциальности', cfg.privacyUrl).row();
+  if (cfg.supportUsername) kb.url(`💬 Поддержка: @${cfg.supportUsername}`, `https://t.me/${cfg.supportUsername}`).row();
   kb.text('↩️ Назад', CB.back);
   return kb;
 }
 
-const BANNER_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'welcome.jpg');
+const BANNER_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'welcome.png');
 
 export function createBot(
   config: BotConfig,
@@ -202,7 +204,7 @@ export function createBot(
     const reply_markup = welcomeKeyboard(config, vpn);
 
     if (!banner && !bannerFileId) return ctx.reply(text, { parse_mode: 'HTML', reply_markup });
-    const msg = await ctx.replyWithPhoto(bannerFileId ?? new InputFile(banner!, 'welcome.jpg'), {
+    const msg = await ctx.replyWithPhoto(bannerFileId ?? new InputFile(banner!, 'welcome.png'), {
       caption: text,
       parse_mode: 'HTML',
       reply_markup,
@@ -214,6 +216,17 @@ export function createBot(
     ctx.reply(SUPPORT_TEXT, { parse_mode: 'HTML', reply_markup: supportKeyboard(config) });
 
   bot.command('support', (ctx) => sendSupport(ctx));
+
+  const sendInfo = (ctx: Context) => ctx.reply(
+    `ℹ️ <b>Информация о Mraz1VPN</b>\n\nДокументы доступны по кнопкам ниже.\nПоддержка: @${esc(config.supportUsername)}`,
+    { parse_mode: 'HTML', reply_markup: docsKeyboard(config), link_preview_options: { is_disabled: true } },
+  );
+  bot.command('info', sendInfo);
+  bot.hears(/^\/инфо(?:@[A-Za-z0-9_]+)?(?:\s|$)/i, sendInfo);
+  bot.callbackQuery(CB.info, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await sendInfo(ctx);
+  });
 
   const sendTariffs = (ctx: Context) =>
     ctx.reply(
@@ -261,7 +274,10 @@ export function createBot(
       { command: 'start', description: 'Главное меню' },
       { command: 'tariffs', description: 'Тарифы и цены' },
       { command: 'support', description: 'Поддержка и документы' },
+      { command: 'info', description: 'Документы и контакты' },
     ]);
+    await bot.api.setMyDescription(`Mraz1VPN — сервис защищённого подключения к сети. Личный кабинет, тарифы и документы доступны в боте. Поддержка: @${config.supportUsername}.`);
+    await bot.api.setMyShortDescription(`Mraz1VPN · Личный кабинет и тарифы · Поддержка @${config.supportUsername}`);
     await bot.api.setChatMenuButton({
       menu_button: { type: 'web_app', text: 'Кабинет', web_app: { url: config.webAppUrl } },
     });

@@ -38,7 +38,7 @@ export function createGateway({ webDir, apiPort, isApiReady = () => true, botUse
       }
       if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'method_not_allowed' });
       const path = decodeURIComponent(url.pathname);
-      if (!['/', '/index.html', '/open', '/paid'].includes(path) && !path.startsWith('/assets/') && !path.startsWith('/brand/')) return json(404, { error: 'not_found' });
+      if (!['/', '/index.html', '/open', '/paid'].includes(path) && !path.startsWith('/assets/') && !path.startsWith('/brand/') && !path.startsWith('/legal/')) return json(404, { error: 'not_found' });
       const file = resolve(root, ['/', '/open', '/paid'].includes(path) ? 'index.html' : `.${path}`);
       if (!file.startsWith(root + sep) || !mime[extname(file)]) return json(404, { error: 'not_found' });
       const info = await stat(file);

@@ -31,6 +31,8 @@ try {
       }
     } finally { Pop-Location }
   }
+  & $nodeCommand.Source scripts/build-legal.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'Legal document generation failed' }
   Push-Location -LiteralPath (Join-Path $projectRoot 'server')
   try { & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Server build failed' } } finally { Pop-Location }
   Push-Location -LiteralPath (Join-Path $projectRoot 'web')
