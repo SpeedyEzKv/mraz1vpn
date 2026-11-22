@@ -194,7 +194,7 @@ async function run() {
       log(`Telegram verified @${me.username}. Starting bot and API.`);
       update({ state: 'starting_bot' });
       apiChild = child(process.execPath, ['server/dist/index.js'], { env: {
-        ...process.env, ...env, BOT_TOKEN: token, BOT_MODE: 'polling', HOST: '127.0.0.1',
+        ...process.env, ...env, BOT_TOKEN: token, BOT_MODE: 'polling', HOST: '127.0.0.1', VPN_ENABLED: 'false',
         PORT: env.LOCAL_API_PORT, WEBAPP_URL: `${publicUrl}/`,
         APP_DATABASE_URL: databaseUrl(env, 'mraz_app'), SYSTEM_DATABASE_URL: databaseUrl(env, 'mraz_system'),
       } });

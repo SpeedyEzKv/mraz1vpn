@@ -1,32 +1,79 @@
 /*
- * Дизайн-токены Mraz1VPN. Единственное место, где разрешены значения цветов и шрифтов.
- * Проверка: npm run lint:tokens — падает, если цвет/шрифт/тень встречаются где-то ещё.
- * Монохром: фон, текст, вторичный текст, границы. Акцент — чёрный. Других цветов нет.
+ * Дизайн-токены Mraz1VPN. Единственное место, где разрешены цвета, градиенты и шрифты.
+ * Проверка: npm run lint:tokens — падает, если цвет/градиент/шрифт встречаются где-то ещё.
+ * Тема всегда тёмная. Стиль — «стеклянная звезда»: глубокий чёрный, хром и серебро, мягкое холодное свечение.
  */
 :root {
-  /* Цвета */
-  --color-bg: #f6f6f4;
-  --color-text: #111111;
-  --color-text-secondary: #777777;
-  --color-border: #d9d9d9;
-  --color-accent: #111111;
-  --color-on-accent: #f6f6f4;
-  /* Затемнение под нижним шитом — тот же основной цвет текста с прозрачностью. */
-  --color-scrim: rgba(17, 17, 17, 0.32);
+  color-scheme: dark;
+
+  /* Поверхности: глубокий чёрный с холодным отливом */
+  --color-bg: #050608;
+  --color-surface: #0c0e12;
+  --color-surface-2: #15181e;
+  --color-border: #22262e;
+  --color-edge: rgba(214, 224, 240, 0.22); /* светящаяся кромка, как у стекла */
+
+  /* Текст */
+  --color-text: #f1f3f7;
+  --color-text-secondary: #8b929e;
+
+  /* Хром */
+  --color-chrome-hi: #ffffff;
+  --color-chrome: #d5dbe4;
+  --color-chrome-mid: #8a93a1;
+  --color-chrome-lo: #5b6370;
+  --color-accent: #c9d5ea; /* серебро с холодным отливом: активная вкладка, иконки, фокус */
+  --color-on-accent: #07080b;
+  --color-accent-soft: rgba(201, 213, 234, 0.10);
+
+  /* Состояния: бейдж статуса подписки (приглушённые, чтобы не спорить с хромом) */
+  --color-ok: #7fe0b5;
+  --color-ok-soft: rgba(127, 224, 181, 0.12);
+  --color-warn: #f0c983;
+  --color-warn-soft: rgba(240, 201, 131, 0.12);
+  --color-off: #f08f8f;
+  --color-off-soft: rgba(240, 143, 143, 0.12);
+
+  /* Затемнение под нижним шитом */
+  --color-scrim: rgba(0, 0, 0, 0.66);
+
+  /* Градиенты */
+  --gradient-chrome: linear-gradient(180deg, #ffffff 0%, #eef1f5 38%, #bcc4cf 54%, #eef1f5 76%, #d6dce4 100%);
+  --gradient-chrome-text: linear-gradient(180deg, #ffffff 0%, #e3e8ef 40%, #7e8898 58%, #f2f5f8 76%, #aab3bf 100%);
+  --gradient-edge: linear-gradient(135deg, rgba(230, 236, 246, 0.35) 0%, rgba(230, 236, 246, 0.04) 40%, rgba(230, 236, 246, 0.04) 60%, rgba(180, 200, 240, 0.28) 100%);
+  --gradient-hero:
+    radial-gradient(70% 60% at 88% 12%, rgba(190, 205, 235, 0.16) 0%, rgba(190, 205, 235, 0) 70%),
+    radial-gradient(90% 70% at 0% 100%, rgba(120, 140, 190, 0.10) 0%, rgba(120, 140, 190, 0) 70%),
+    var(--color-surface);
+  --gradient-hero-off:
+    radial-gradient(90% 70% at 100% 0%, rgba(240, 143, 143, 0.10) 0%, rgba(240, 143, 143, 0) 65%),
+    var(--color-surface);
+  --gradient-glow: radial-gradient(55% 45% at 50% 38%, rgba(190, 205, 235, 0.16) 0%, rgba(190, 205, 235, 0) 100%);
+  /* Фон приложения: «жидкий металл» сверху, уходит в чёрный */
+  --bg-app:
+    linear-gradient(180deg, rgba(5, 6, 8, 0) 0%, rgba(5, 6, 8, 0.6) 45%, #050608 80%),
+    url('/brand/liquid.jpg') top center / 100% auto no-repeat,
+    #050608;
+
+  /* Картинки бренда */
+  --image-star: url('/brand/star-hero.png');
 
   /* Шрифт */
-  --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 
+  --font-size-xs: 11px;
   --font-size-s: 13px;
   --font-size-m: 15px;
   --font-size-l: 17px;
   --font-size-xl: 22px;
   --font-size-xxl: 28px;
+  --font-size-stat: 30px;
 
-  --line-height-tight: 1.2;
+  --line-height-tight: 1.15;
   --line-height-normal: 1.4;
 
   /* Отступы (шаг 4px) */
@@ -41,18 +88,21 @@
   /* Линии и углы */
   --line-width: 1px;
   --line: var(--line-width) solid var(--color-border);
-  --radius-s: 8px;
-  --radius-m: 12px;
-  --radius-l: 16px;
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
 
   /* Размеры элементов */
-  --control-height: 44px;
+  --control-height: 50px;
   --control-height-s: 36px;
-  --tabbar-height: 56px;
+  --tabbar-height: 60px;
+  --header-height: 52px;
   --icon-size: 22px;
-  --icon-stroke: 1.5;
+  --icon-stroke: 1.7;
+  --tile-size: 52px;
 
-  /* Движение: только функциональное (появление шита), без декоративной анимации. */
+  /* Движение: только функциональное (появление шита, нажатие). */
   --motion-fast: 160ms;
 
   /* Безопасные зоны: вырез сверху и home bar снизу (айфон). */

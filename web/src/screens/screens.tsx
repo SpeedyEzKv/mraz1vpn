@@ -1,63 +1,59 @@
-// Экраны итерации 1: пустые, но по системе. Наполнение — в следующих итерациях.
+// Служебные экраны: возврат после оплаты, переход в VPN-приложение, вне Telegram, ошибки, витрина.
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Button, Card, CenterState, Field, List, ListItem, Screen, Sheet } from '../components/ui';
-import { getBotUsername, type Me } from '../lib/api';
+import { isAllowedDeepLink } from '../lib/apps';
+import { getBotUsername } from '../lib/api';
 import { bindBackButton } from '../lib/telegram';
 
-export function SubscriptionScreen() {
+/* ---------- Страница /paid: сюда ЮKassa возвращает после оплаты (в браузере) ---------- */
+export function PaidScreen() {
+  const [bot, setBot] = useState<string | null>(null);
+  useEffect(() => {
+    getBotUsername().then(setBot);
+  }, []);
   return (
-    <Screen title="Подписка">
-      <Card title="Подписки пока нет">
-        <p class="text-secondary">Здесь будет видно, до какого числа работает VPN и как его продлить.</p>
-      </Card>
-    </Screen>
+    <CenterState
+      title="Спасибо!"
+      text="Если оплата прошла, подписка продлится в течение минуты. Вернитесь в Telegram — бот пришлёт подтверждение."
+      actions={
+        bot && (
+          <a class="btn btn--primary btn--block" href={`https://t.me/${bot}`}>
+            Вернуться в Telegram
+          </a>
+        )
+      }
+    />
   );
 }
 
-export function DevicesScreen() {
+/* ---------- Страница /open: открывает VPN-приложение из браузера ---------- */
+export function OpenAppScreen() {
+  const link = (() => {
+    try {
+      return decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return '';
+    }
+  })();
+  const ok = isAllowedDeepLink(link, window.location.origin);
+
+  useEffect(() => {
+    if (ok) window.location.href = link;
+  }, [ok, link]);
+
+  if (!ok) {
+    return <CenterState title="Ссылка не работает" text="Вернитесь в Telegram и нажмите «Добавить» ещё раз." />;
+  }
   return (
-    <Screen title="Устройства">
-      <Card title="Устройств пока нет">
-        <p class="text-secondary">После подключения здесь будет видно, сколько устройств занято.</p>
-      </Card>
-    </Screen>
-  );
-}
-
-const HELP_ITEMS = [
-  { id: 'connect', title: 'Как подключить' },
-  { id: 'broken', title: 'Не работает VPN' },
-  { id: 'support', title: 'Написать в поддержку' },
-] as const;
-
-export function HelpScreen({ me, onOpenComponents }: { me: Me | null; onOpenComponents: () => void }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const close = useCallback(() => setOpenId(null), []);
-  const item = HELP_ITEMS.find((i) => i.id === openId);
-
-  return (
-    <Screen title="Помощь">
-      <List>
-        {HELP_ITEMS.map((i) => (
-          <ListItem key={i.id} title={i.title} onClick={() => setOpenId(i.id)} />
-        ))}
-      </List>
-
-      {me?.isAdmin && (
-        <List title="Для администратора">
-          <ListItem title="Компоненты интерфейса" onClick={onOpenComponents} />
-        </List>
-      )}
-
-      {me && <p class="text-secondary text-s">Ваш Telegram ID: {me.id}</p>}
-
-      <Sheet open={!!item} title={item?.title} onClose={close}>
-        <p class="text-secondary">Этот раздел появится в ближайшем обновлении.</p>
-        <Button variant="secondary" block onClick={close}>
-          Понятно
-        </Button>
-      </Sheet>
-    </Screen>
+    <CenterState
+      title="Открываем приложение"
+      text="Если ничего не произошло — установите приложение, затем нажмите кнопку ниже."
+      actions={
+        <a class="btn btn--primary btn--block" href={link}>
+          Открыть приложение
+        </a>
+      }
+    />
   );
 }
 
@@ -70,7 +66,7 @@ export function ComponentsScreen({ onBack }: { onBack: () => void }) {
   // Пока шит закрыт, системная «Назад» ведёт из витрины обратно.
   useEffect(() => (sheet ? undefined : bindBackButton(onBack)), [sheet, onBack]);
 
-  const colors = ['bg', 'text', 'text-secondary', 'border', 'accent'];
+  const colors = ['bg', 'surface', 'surface-2', 'border', 'text', 'text-secondary', 'chrome', 'chrome-mid', 'accent', 'ok', 'warn', 'off'];
 
   return (
     <Screen title="Компоненты">
@@ -88,7 +84,7 @@ export function ComponentsScreen({ onBack }: { onBack: () => void }) {
       </List>
 
       <Card title="Карточка">
-        <p class="text-secondary">Вторичный текст. Линии 1 px, углы умеренные, без теней.</p>
+        <p class="text-secondary">Вторичный текст. Глубокий чёрный, хром, кромка со свечением.</p>
       </Card>
 
       <List title="Список">

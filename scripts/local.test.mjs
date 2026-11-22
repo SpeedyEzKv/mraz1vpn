@@ -19,8 +19,11 @@ test('local configuration preserves secrets across restarts', async () => {
 test('public gateway serves only built files and keeps API authentication intact', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'mraz-gateway-'));
   await mkdir(join(dir, 'assets'));
+  await mkdir(join(dir, 'brand'));
   await writeFile(join(dir, 'index.html'), '<html>Mini App</html>');
   await writeFile(join(dir, 'assets', 'app.js'), 'console.log("app")');
+  await writeFile(join(dir, 'brand', 'star-hero.png'), 'png-fixture');
+  await writeFile(join(dir, 'brand', 'liquid.jpg'), 'jpg-fixture');
   await writeFile(join(dir, '.env'), 'SECRET=must-not-be-public');
   let observedAuth;
   const api = createServer((req, res) => {
@@ -35,6 +38,9 @@ test('public gateway serves only built files and keeps API authentication intact
   t.after(() => { gateway.closeAllConnections(); gateway.close(); api.closeAllConnections(); api.close(); });
   const url = `http://127.0.0.1:${gateway.address().port}`;
   assert.equal((await fetch(url)).status, 200);
+  assert.equal((await fetch(`${url}/brand/star-hero.png`)).status, 200);
+  assert.equal((await fetch(`${url}/brand/liquid.jpg`)).headers.get('content-type'), 'image/jpeg');
+  assert.equal((await fetch(`${url}/open`)).status, 200);
   assert.equal((await fetch(`${url}/assets/app.js`)).headers.get('cache-control'), 'public, max-age=31536000, immutable');
   for (const path of ['/.env', '/server/src/config.ts', '/.local/status.json', '/bot/webhook', '/assets/../.env', '/assets/%2e%2e%2f.env']) {
     assert.equal((await fetch(url + path)).status, 404, path);

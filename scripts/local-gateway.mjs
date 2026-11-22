@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 export function createGateway({ webDir, apiPort, isApiReady = () => true, botUsername = 'mraz1vpn_bot' }) {
   const root = resolve(webDir);
@@ -38,8 +38,8 @@ export function createGateway({ webDir, apiPort, isApiReady = () => true, botUse
       }
       if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'method_not_allowed' });
       const path = decodeURIComponent(url.pathname);
-      if (path !== '/' && path !== '/index.html' && !path.startsWith('/assets/')) return json(404, { error: 'not_found' });
-      const file = resolve(root, path === '/' ? 'index.html' : `.${path}`);
+      if (!['/', '/index.html', '/open', '/paid'].includes(path) && !path.startsWith('/assets/') && !path.startsWith('/brand/')) return json(404, { error: 'not_found' });
+      const file = resolve(root, ['/', '/open', '/paid'].includes(path) ? 'index.html' : `.${path}`);
       if (!file.startsWith(root + sep) || !mime[extname(file)]) return json(404, { error: 'not_found' });
       const info = await stat(file);
       if (!info.isFile()) return json(404, { error: 'not_found' });

@@ -13,6 +13,9 @@ export interface UsersTable {
   is_premium: Generated<boolean>;
   created_at: Generated<Date>;
   last_seen_at: Generated<Date>;
+  trial_used_at: Date | null;
+  ref_code: Generated<string | null>;
+  referred_by: Generated<number | null>;
 }
 
 export interface SubscriptionsTable {
@@ -22,6 +25,8 @@ export interface SubscriptionsTable {
   expires_at: Date | null;
   created_at: Generated<Date>;
   archived_at: Date | null;
+  device_limit: Generated<number>;
+  updated_at: Generated<Date>;
 }
 
 export interface VpnKeysTable {
@@ -31,12 +36,50 @@ export interface VpnKeysTable {
   sub_token: string;
   created_at: Generated<Date>;
   revoked_at: Date | null;
+  xray_uuid: Generated<string>;
+  panel_synced_at: Date | null;
+}
+
+export interface PaymentsTable {
+  id: Generated<number>;
+  user_id: number;
+  provider: 'yookassa' | 'cryptobot'; // yookassa — только в старых записях, приём отключён
+  plan: string;
+  days: number;
+  amount_kop: number;
+  status: Generated<'pending' | 'succeeded' | 'canceled' | 'expired' | 'failed'>;
+  provider_payment_id: string | null;
+  pay_url: string | null;
+  created_at: Generated<Date>;
+  paid_at: Date | null;
+  applied_at: Date | null;
+}
+
+export interface RemindersTable {
+  id: Generated<number>;
+  user_id: number;
+  subscription_id: number;
+  kind: '3d' | '1d' | 'expired';
+  expires_at: Date;
+  sent_at: Generated<Date>;
+}
+
+export interface ReferralRewardsTable {
+  id: Generated<number>;
+  referrer_id: number;
+  referred_id: number;
+  payment_id: number;
+  days: number;
+  created_at: Generated<Date>;
 }
 
 export interface Database {
   users: UsersTable;
   subscriptions: SubscriptionsTable;
   vpn_keys: VpnKeysTable;
+  payments: PaymentsTable;
+  reminders: RemindersTable;
+  referral_rewards: ReferralRewardsTable;
 }
 
 export type Db = Kysely<Database>;
