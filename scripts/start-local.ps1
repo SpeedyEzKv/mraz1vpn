@@ -1,8 +1,10 @@
-param([switch]$Quiet)
+param([switch]$Quiet, [switch]$Resume)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $projectRoot
 New-Item -ItemType Directory -Path (Join-Path $projectRoot '.local') -Force | Out-Null
+$pauseFile = Join-Path $projectRoot '.local/autostart-paused'
+if (-not $Resume -and (Test-Path -LiteralPath $pauseFile)) { exit 0 }
 $nodeCommand = Get-Command node.exe -ErrorAction Stop
 $controlKeyPath = Join-Path $projectRoot '.local/control-key'
 $envFile = Join-Path $projectRoot '.env.local'
@@ -15,6 +17,7 @@ if (Test-Path -LiteralPath $controlKeyPath) {
   try {
     $controlKey = [System.IO.File]::ReadAllText($controlKeyPath)
     $running = Invoke-RestMethod -Uri "http://127.0.0.1:$controlPort/status" -Headers @{Authorization="Bearer $controlKey"} -TimeoutSec 2
+    if ($Resume -and (Test-Path -LiteralPath $pauseFile)) { Remove-Item -LiteralPath $pauseFile }
     Write-Host "Mraz1VPN is already running: $($running.state)"
     if ($running.webUrl) { Write-Host $running.webUrl }
     exit 0
@@ -60,6 +63,7 @@ try {
   }
   $runtimeScript = Join-Path $PSScriptRoot 'local.mjs'
   Start-Process -FilePath $nodeCommand.Source -ArgumentList ('"' + $runtimeScript + '"') -WorkingDirectory $projectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $projectRoot '.local/launcher-output.log') -RedirectStandardError (Join-Path $projectRoot '.local/launcher-error.log') | Out-Null
+  if ($Resume -and (Test-Path -LiteralPath $pauseFile)) { Remove-Item -LiteralPath $pauseFile }
   Write-Host 'Mraz1VPN is starting in the background. Status: .local/status.json'
 } catch {
   $_.Exception.Message | Add-Content -LiteralPath (Join-Path $projectRoot '.local/startup-error.log')

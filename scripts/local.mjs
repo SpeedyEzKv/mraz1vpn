@@ -19,6 +19,7 @@ const controlFile = join(localDir, 'control-key');
 const controlPort = Number(env.LOCAL_CONTROL_PORT);
 
 if (process.argv.includes('--stop')) {
+  if (process.argv.includes('--pause')) writeFileSync(join(localDir, 'autostart-paused'), 'Paused by Stop-Local.cmd\n');
   try {
     const key = readFileSync(controlFile, 'utf8');
     const response = await fetch(`http://127.0.0.1:${controlPort}/stop`, { method: 'POST', headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(3000) });

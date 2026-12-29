@@ -363,8 +363,8 @@ export function PlansScreen({
         <ListItem title="Личный кабинет в Telegram" value={<IconCheck class="icon" />} />
       </List>
 
-      {catalog && catalog.providers.length > 0 && (
-        <p class="text-secondary text-s text-center">Способы оплаты: {catalog.providers.map((pr) => PROVIDER_LABEL[pr].title).join(' · ')}</p>
+      {catalog && (
+        <p class="text-secondary text-s text-center">Способы оплаты: {['СБП (скоро)', ...catalog.providers.map((pr) => PROVIDER_LABEL[pr].title)].join(' · ')}</p>
       )}
 
       {catalog && <PaySheet plan={plan} providers={catalog.providers} onClose={closePay} onPaid={onVpn} />}
@@ -471,17 +471,15 @@ function PaySheet({
       {(state.step === 'choose' || state.step === 'creating') && (
         <>
           <p class="text-secondary">Подписка на VPN-сервис Mraz1VPN на {plan.days} дней: персональная ссылка подключения и инструкции по настройке. До трёх устройств одновременно.</p>
-          {providers.length === 0 && (
-            <Button block onClick={() => setState({ step: 'unavailable' })}>
-              Оплатить {formatRub(plan.priceRub)}
-            </Button>
-          )}
-          {providers.map((pr, i) => (
-            <Button key={pr} block variant={i === 0 ? 'primary' : 'secondary'} disabled={state.step === 'creating'} onClick={() => start(pr)}>
+          <Button block disabled={state.step === 'creating'} onClick={() => setState({ step: 'unavailable' })}>
+            Оплатить {formatRub(plan.priceRub)} · СБП
+          </Button>
+          {providers.map((pr) => (
+            <Button key={pr} block variant="secondary" disabled={state.step === 'creating'} onClick={() => start(pr)}>
               {state.step === 'creating' && state.provider === pr ? 'Создаём счёт…' : `Оплатить ${formatRub(plan.priceRub)} · ${PROVIDER_LABEL[pr].title}`}
             </Button>
           ))}
-          <p class="text-secondary text-s">{providers.map((pr) => `${PROVIDER_LABEL[pr].title}: ${PROVIDER_LABEL[pr].hint}.`).join(' ')}</p>
+          <p class="text-secondary text-s">СБП — скоро. {providers.map((pr) => `${PROVIDER_LABEL[pr].title}: ${PROVIDER_LABEL[pr].hint}.`).join(' ')}</p>
           {state.step === 'choose' && state.error && <p class="error-text">{state.error}</p>}
           {(docs.termsUrl || docs.privacyUrl) && (
             <List title="Документы">
@@ -494,7 +492,7 @@ function PaySheet({
 
       {state.step === 'unavailable' && (
         <>
-          <p role="status">Оплата временно недоступна. Приём платежей пока не подключён.</p>
+          <p role="status">Оплата временно недоступна. Приём платежей через СБП пока не подключён.</p>
           {support && <Button block onClick={() => openTelegramLink(`https://t.me/${support}`)}>Поддержка @{support}</Button>}
           <Button block variant="secondary" onClick={onClose}>Понятно</Button>
         </>

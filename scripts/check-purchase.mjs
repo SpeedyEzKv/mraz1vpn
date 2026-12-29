@@ -57,7 +57,7 @@ try {
   for (const plan of payments.catalog().plans) {
     await page.getByRole('button', { name: new RegExp(`^Купить: ${plan.title} за`) }).click();
     const dialog = page.getByRole('dialog');
-    const pay = dialog.getByRole('button', { name: /^Оплатить / });
+    const pay = dialog.getByRole('button', { name: /^Оплатить .* · СБП$/ });
     await pay.waitFor();
     const text = (await dialog.innerText()).replace(/\s+/g, ' ');
     assert.ok(text.includes(`${plan.title} — ${plan.priceRub} ₽`));
@@ -67,21 +67,21 @@ try {
     assert.equal(await pay.isEnabled(), true);
     if (plan.id === 'm1') await page.screenshot({ path: join(root, '.local', 'checkout-ready.png'), animations: 'disabled' });
     await pay.click();
-    assert.match(await dialog.getByRole('status').innerText(), /Оплата временно недоступна/);
+    assert.match(await dialog.getByRole('status').innerText(), /Оплата временно недоступна.*СБП/);
     await dialog.getByRole('button', { name: 'Поддержка @Durovasdas', exact: true }).waitFor();
     if (plan.id === 'm1') await page.screenshot({ path: join(root, '.local', 'checkout-unavailable.png'), animations: 'disabled' });
     await dialog.getByRole('button', { name: 'Понятно', exact: true }).click();
   }
   // A tariff button from Telegram must open the same checkout even with no payment provider.
   await page.goto(`${base}/?screen=plans&plan=m3#tgWebAppData=${encodeURIComponent(initData)}`);
-  await page.getByRole('dialog').getByRole('button', { name: /^Оплатить / }).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: /^Оплатить .* · СБП$/ }).waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Закрыть', exact: true }).click();
   await page.getByRole('button', { name: 'Помощь', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Поддержка @Durovasdas', exact: true }).waitFor();
   assert.equal(paymentRequests, 0, 'The placeholder must never create a real payment');
   const count = await dbs.system.selectFrom('payments').select((eb) => eb.fn.countAll().as('n')).executeTakeFirstOrThrow();
   assert.equal(Number(count.n), 0);
-  console.log('PASS: all four plans show exact price, enabled pay button and temporary message; legal links and support present; zero payment requests or invoices.');
+  console.log('PASS: all four plans show exact price, enabled SBP pay button and temporary SBP message; legal links and support present; zero payment requests or invoices.');
 } finally {
   await browser?.close();
   if (gateway) { gateway.closeAllConnections(); await new Promise((resolve) => gateway.close(resolve)); }
